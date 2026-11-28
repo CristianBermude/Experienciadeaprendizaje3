@@ -15,5 +15,22 @@ services:
       - ./sql/01_esquema_banco.sql:/docker-entrypoint-initdb.d/01_esquema_banco.sql:ro
     command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_spanish_ci
 
+  banco-web:
+    image: tomcat:9.0-jdk17
+    container_name: banco_academico_tomcat
+    restart: always
+    depends_on:
+      - banco-db
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=banco-db
+      - DB_PORT=3306
+      - DB_USER=banco_user
+      - DB_PASS=banco_pass
+    volumes:
+      - ./dist/banco.war:/usr/local/tomcat/webapps/banco.war:ro
+      - ./logs:/usr/local/tomcat/logs
+
 volumes:
   banco_data:

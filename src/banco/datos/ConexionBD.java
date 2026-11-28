@@ -55,6 +55,22 @@ public class ConexionBD {
     static {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
+            String envHost = System.getenv("DB_HOST");
+            if (envHost != null && !envHost.trim().isEmpty()) {
+                String envPort = System.getenv("DB_PORT");
+                int port = 3306;
+                if (envPort != null && !envPort.trim().isEmpty()) {
+                    try {
+                        port = Integer.parseInt(envPort.trim());
+                    } catch (NumberFormatException ignored) {}
+                }
+                String envUser = System.getenv("DB_USER");
+                String envPass = System.getenv("DB_PASS");
+                configurarManual(envHost.trim(), port,
+                        (envUser != null && !envUser.trim().isEmpty()) ? envUser.trim() : "banco_user",
+                        (envPass != null) ? envPass : "banco_pass");
+                logger.info("Conexión BD configurada desde variables de entorno: host={}, puerto={}", envHost, port);
+            }
         } catch (ClassNotFoundException e) {
             logger.error("Driver MySQL JDBC no encontrado en classpath: {}", e.getMessage(), e);
         }

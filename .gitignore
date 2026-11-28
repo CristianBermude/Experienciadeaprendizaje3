@@ -1,6 +1,9 @@
-# Compilados de Java
+# Compilados de Java y Artefactos Web
 *.class
 bin/
+build/
+dist/
+*.war
 
 # Bitácoras y logs de ejecución
 logs/

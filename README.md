@@ -1,46 +1,74 @@
 # Banco Académico UDB — Sistema de Gestión Bancaria Académica
 ### Ciclo 02/2026 · Programación Orientada a Objetos (POO901) · UDB Virtual
-> **Experiencia de Aprendizaje 3 — Fase 2: Sistema Desktop Completo con Transacciones, Reportes, Excepciones y Log4J**
+> **Experiencia de Aprendizaje 3 — Fase 3: Plataforma Web Completa con Servlets, JSP, JavaBeans, Control de Roles y Despliegue en Tomcat**
 
 ---
 
 ## 🏛️ Descripción del Proyecto
 
-El **Banco Académico UDB** es una solución integral diseñada para la administración de clientes, cuentas bancarias, transacciones financieras y reportes gerenciales.
+El **Banco Académico UDB** es una solución bancaria integral desarrollada bajo el paradigma orientado a objetos, diseñada con separación estricta en capas (Modelo, Datos/DAO, Lógica de Negocio y Presentación).
 
-El proyecto de cátedra se compone de tres fases evolutivas:
+El proyecto consta de tres fases evolutivas completadas:
 - **Fase 1 (Completada)**: Sistema Desktop Base (Gestión de Clientes CRUD, Creación y Administración de Cuentas Bancarias con Swing, POO, MySQL y JDBC).
-- **Fase 2 (Completada)**: Sistema Desktop Completo con Transacciones bancarias simuladas (depósitos, retiros con saldo suficiente, transferencias atómicas ACID), Reportes consolidados y bitácora de auditoría mediante **Log4J 2**.
-- **Fase 3 (Pendiente)**: Migración a Plataforma Web utilizando HTML, Servlets, JSP, JavaBeans y Apache Tomcat con control de roles (Administrador, Cajero, Cliente). Aún no hay código web; la capa `servicio/`, `datos/` y `modelo/` no depende de Swing y está pensada para reutilizarse.
+- **Fase 2 (Completada)**: Sistema Desktop Completo con Transacciones bancarias simuladas (depósitos, retiros con saldo suficiente, transferencias atómicas ACID con `commit`/`rollback`), Reportes consolidados y bitácora de auditoría mediante **Apache Log4J 2**.
+- **Fase 3 (Completada)**: Migración a Plataforma Web moderna utilizando Java EE / Jakarta Servlets, JSP, JavaBeans y servidor Apache Tomcat, implementando autenticación y control de acceso basado en roles (**ADMINISTRADOR**, **CAJERO**, **CLIENTE**) reutilizando al 100% las capas de servicio y persistencia.
 
 ---
 
-## 🚀 Guía de Puesta en Marcha y Ejecución
+## 🚀 Guía de Puesta en Marcha y Ejecución Web (Fase 3)
 
-La aplicación cuenta con **soporte dual e inmediato** tanto para **Docker Compose** (puerto `3308`) como para **XAMPP / MySQL Local** (puerto `3306`), con detección y conmutación automática en segundo plano.
+La plataforma web se ejecuta de forma inmediata con **Docker Compose**, levantando simultáneamente el contenedor de **MySQL 8.0** y el servidor **Apache Tomcat 9**:
 
-### Compilación y Ejecución:
-
+### 1. Compilar y Empaquetar el Archivo WAR:
 ```bash
-# 1. Levantar el contenedor MySQL (crea la BD e inserta los datos de prueba)
+./build_war.sh
+```
+*(Este script compila los paquetes Java con compatibilidad Java 17 LTS, inyecta la configuración Log4j 2, empaqueta las vistas JSP y genera `dist/banco.war`)*
+
+### 2. Iniciar los Contenedores (Base de Datos + Servidor Web Tomcat):
+```bash
 docker compose up -d
-
-# 2. Compilar el código Java (incluye driver JDBC MySQL y librerías Log4J 2)
-mkdir -p bin
-javac -encoding UTF-8 -cp "lib/*:bin" -d bin $(find src -name "*.java")
-cp src/log4j2.xml bin/
-
-# 3. Ejecutar la aplicación gráfica Swing
-java -cp "bin:lib/*" banco.Main
-
-# 4. (Opcional) Ejecutar suite de pruebas automatizadas de Fase 2
-java -cp "bin:lib/*" banco.TestIntegracionFase2
-
-# 5. Cuando termine de usar el sistema, puede apagar el contenedor
-docker compose down
 ```
 
-*(En Windows use `;` como separador en lugar de `:`: `-cp "bin;lib/*"`)*
+### 3. Acceder a la Plataforma Web:
+Abra su navegador web e ingrese a:
+👉 **[http://localhost:8080/banco](http://localhost:8080/banco)**
+
+---
+
+## 👥 Cuentas de Acceso y Roles del Sistema
+
+La pantalla de inicio de sesión incluye botones de autocompletado rápido para facilitar la demostración de la rúbrica:
+
+| Rol | Usuario | Contraseña | Alcance y Módulos Disponibles |
+|---|---|---|---|
+| **ADMINISTRADOR** | `admin` | `admin123` | Dashboard gerencial, Gestión total de Clientes (CRUD), Cuentas bancarias, Operaciones de ventanilla, 5 Reportes consolidados y Visor de auditoría Log4J en vivo. |
+| **CAJERO** | `cajero1` | `cajero123` | Dashboard operativo, Apertura y consulta de Cuentas, Operaciones financieras de ventanilla (Depósitos, Retiros con validación de saldo, Transferencias) y Reportes operativos. |
+| **CLIENTE** | `crivera` | `cliente123` | Portal de banca en línea personal, consulta de cuentas propias, saldos consolidados, historial personal de transacciones y transferencias electrónicas entre cuentas. |
+
+---
+
+## 🧪 Ejecución de Suites de Pruebas Automatizadas
+
+El proyecto incluye suites completas de pruebas unitarias y de integración para cada fase:
+
+```bash
+# Compilar clases en bin/
+javac -encoding UTF-8 -cp "lib/*:bin" -d bin $(find src -name "*.java" ! -name "GeneradorCapturas.java")
+cp src/log4j2.xml bin/
+
+# 1. Pruebas de Fase 3 (Autenticación, Roles, Banca Cliente y WAR) — 14 pruebas:
+java -cp "bin:lib/*" banco.TestIntegracionFase3
+
+# 2. Pruebas de Fase 2 (Transacciones ACID, Rollback, Reportes y Log4J) — 23 pruebas:
+java -cp "bin:lib/*" banco.TestIntegracionFase2
+
+# 3. Pruebas de Fase 1 (Conectividad JDBC y CRUD) — 4 pruebas:
+java -cp "bin:lib/*" banco.TestIntegracion
+
+# 4. (Opcional) Ejecutar la versión Desktop Swing de Fase 2:
+java -cp "bin:lib/*" banco.Main
+```
 
 ---
 
@@ -48,39 +76,66 @@ docker compose down
 
 ```
 Experienciadeaprendizaje3/
-├── docker-compose.yml              # Configuración de contenedor MySQL 8.0 en puerto 3308
+├── build_war.sh                    # Script automatizado de compilación y empaquetado WAR
+├── docker-compose.yml              # Configuración multicontenedor: MySQL 8.0 (3308) y Tomcat 9 (8080)
 ├── lib/
 │   ├── mysql-connector-j-9.1.0.jar # Driver JDBC oficial de MySQL
 │   ├── log4j-api-2.24.1.jar        # API oficial de Apache Log4j 2
-│   └── log4j-core-2.24.1.jar       # Motor de logging de Apache Log4j 2
+│   ├── log4j-core-2.24.1.jar       # Motor de logging de Apache Log4j 2
+│   ├── javax.servlet-api-4.0.1.jar # Especificación Servlet para compilación
+│   └── jstl-1.2.jar                # Taglibs estándar para JSP
 ├── sql/
 │   └── 01_esquema_banco.sql        # Script DDL/DML: Clientes, Cuentas, Transacciones, Usuarios
 ├── src/
-│   ├── log4j2.xml                  # Configuración de bitácora física y consola
+│   ├── log4j2.xml                  # Configuración de bitácora física (logs/banco.log) y consola
 │   └── banco/
-│       ├── Main.java               # Punto de entrada de la aplicación Swing
-│       ├── TestIntegracion.java    # Pruebas de integración de Fase 1
-│       ├── TestIntegracionFase2.java # Suite de pruebas de transacciones y reportes Fase 2
-│       ├── modelo/                 # Persona, Cliente, Cuenta, CuentaAhorro, CuentaCorriente, Transaccion, Usuario
-│       ├── datos/                  # ConexionBD (Docker/XAMPP), ClienteDAO, CuentaDAO, TransaccionDAO
-│       ├── servicio/               # BancoServicio (Lógica de negocio, ACID y bitácora Log4j)
-│       ├── excepciones/            # BancoException, FondosInsuficientesException, TransaccionInvalidaException, etc.
+│       ├── Main.java               # Punto de entrada de la aplicación Swing Desktop
+│       ├── TestIntegracion.java    # Suite de pruebas de Fase 1
+│       ├── TestIntegracionFase2.java # Suite de transacciones ACID y reportes de Fase 2
+│       ├── TestIntegracionFase3.java # Suite de autenticación, roles y web de Fase 3
+│       ├── modelo/                 # JavaBeans: Persona, Cliente, Cuenta, CuentaAhorro, CuentaCorriente, Transaccion, Usuario
+│       ├── datos/                  # ConexionBD, ClienteDAO, CuentaDAO, TransaccionDAO, UsuarioDAO
+│       ├── servicio/               # BancoServicio (Fachada de negocio desacoplada, ACID y roles)
+│       ├── excepciones/            # BancoException, FondosInsuficientesException, AutenticacionException, etc.
 │       ├── util/                   # Validador territorial, Formateador monetario/fechas
-│       └── vista/                  # VentanaPrincipal (Dashboard, Clientes, Cuentas, Transacciones, Reportes)
+│       ├── vista/                  # Interfaz gráfica Swing Desktop (VentanaPrincipal)
+│       └── controlador/            # Servlets MVC y Filtros Web:
+│           ├── AuthFilter.java     # Filtro de seguridad y RBAC para rutas /app/*
+│           ├── AuthServlet.java    # Controlador de Login y Logout
+│           ├── DashboardServlet.java # Controlador del panel adaptable por rol
+│           ├── OperacionesServlet.java # Controlador de depósitos, retiros y transferencias
+│           ├── ClientesServlet.java # Controlador de clientes
+│           ├── CuentasServlet.java # Controlador de cuentas
+│           ├── ReportesServlet.java # Controlador de reportes gerenciales
+│           └── LogsServlet.java    # Controlador del visor de bitácora Log4j
+├── web/                            # Recursos de la Plataforma Web (JSP y Assets)
+│   ├── index.jsp                   # Redirección inicial al servlet de autenticación
+│   ├── css/
+│   │   └── styles.css              # Estilos personalizados y paleta bancaria UDB
+│   └── WEB-INF/
+│       ├── web.xml                 # Descriptor de despliegue de la aplicación web
+│       └── views/                  # Vistas protegidas por el patrón MVC
+│           ├── layout/             # Plantillas modulares de Header y Footer
+│           ├── login.jsp           # Pantalla de inicio de sesión con botones demo
+│           ├── dashboard.jsp       # Panel interactivo según rol (Admin/Cajero/Cliente)
+│           ├── operaciones.jsp     # Formulario de transacciones y tabla de movimientos
+│           ├── clientes.jsp        # Módulo CRUD de clientes con modales
+│           ├── cuentas.jsp         # Módulo de apertura y bloqueo de cuentas
+│           ├── reportes.jsp        # 5 Reportes gerenciales y cuadre de totales
+│           └── visor_logs.jsp      # Visor web de auditoría Log4j 2
 └── README.md                       # Documentación técnica de inicio rápido
 ```
 
 ---
 
-## 📋 Entregables de la Fase 2 en el Repositorio
+## 📋 Entregables de la Fase 3 en el Repositorio
 
 | Entregable Solicitado | Ubicación / Estado |
 |---|---|
-| **Proyecto Java Desktop Completo** | Paquetes en `src/banco/` con interfaz moderna Swing (`VentanaPrincipal`). |
-| **Gestión de Clientes (CRUD)** | Formulario y tabla interactiva con Código, DUI salvadoreño, Nombre, Teléfono, Correo, Dirección y Estado. |
-| **Cuentas Bancarias** | Apertura y vinculación de Cuentas de Ahorro y Corrientes con saldo y validaciones. |
-| **Gestión de Transacciones** | Depósito, Retiro (saldo suficiente), Transferencia atómica ACID (`commit`/`rollback`) y consulta de historial. |
-| **Gestión de Reportes** | Cuentas Activas, Cuentas Bloqueadas, Clientes Registrados con saldo, Historial General, Totales Acumulados. |
-| **Auditoría con Log4J 2** | `src/log4j2.xml`, registro automático de eventos INFO y errores WARN/ERROR en consola y archivo `logs/banco.log`. |
-| **Script SQL y Base de Datos** | `sql/01_esquema_banco.sql` con soporte para Docker (`3308`) y XAMPP (`3306`). |
-| **Pruebas de Integración** | Suite automatizada `TestIntegracionFase2.java` con 23 casos (incluye concurrencia de transferencias cruzadas); todos aprobados en la última ejecución. |
+| **Arquitectura Web MVC** | Controladores en `src/banco/controlador/`, vistas en `web/WEB-INF/views/`. |
+| **Control de Acceso basado en Roles (RBAC)** | `AuthFilter.java` con validación para `ADMINISTRADOR`, `CAJERO` y `CLIENTE`. |
+| **Reutilización de Capas POO** | Reutilización al 100% de `banco.modelo`, `banco.datos`, `banco.servicio` y `banco.excepciones`. |
+| **Gestión de Sesión** | `HttpSession` con expiración automática, inicio/cierre seguro y redirección. |
+| **Empaquetado y Despliegue en Tomcat** | Script `./build_war.sh` y despliegue contenedorizado en `docker-compose.yml`. |
+| **Auditoría Web con Log4J 2** | `LogsServlet.java` y `visor_logs.jsp` con visualización en vivo de `logs/banco.log`. |
+| **Suites de Pruebas Automatizadas** | 41 pruebas automatizadas aprobadas (Fase 1: 4, Fase 2: 23, Fase 3: 14) al 100%. |

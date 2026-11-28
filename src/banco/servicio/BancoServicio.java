@@ -3,6 +3,9 @@ package banco.servicio;
 import banco.datos.ClienteDAO;
 import banco.datos.CuentaDAO;
 import banco.datos.TransaccionDAO;
+import banco.datos.UsuarioDAO;
+import banco.excepciones.AccesoDenegadoException;
+import banco.excepciones.AutenticacionException;
 import banco.excepciones.BancoException;
 import banco.excepciones.ClienteNoEncontradoException;
 import banco.excepciones.CuentaNoDisponibleException;
@@ -11,6 +14,7 @@ import banco.modelo.Cliente;
 import banco.modelo.Cuenta;
 import banco.modelo.EstadoCuenta;
 import banco.modelo.Transaccion;
+import banco.modelo.Usuario;
 import banco.util.Validador;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,11 +35,13 @@ public class BancoServicio {
     private final ClienteDAO clienteDAO;
     private final CuentaDAO cuentaDAO;
     private final TransaccionDAO transaccionDAO;
+    private final UsuarioDAO usuarioDAO;
 
     public BancoServicio() {
         this.clienteDAO = new ClienteDAO();
         this.cuentaDAO = new CuentaDAO();
         this.transaccionDAO = new TransaccionDAO();
+        this.usuarioDAO = new UsuarioDAO();
         logger.info("Servicio bancario inicializado correctamente.");
     }
 
@@ -43,7 +49,16 @@ public class BancoServicio {
         this.clienteDAO = clienteDAO;
         this.cuentaDAO = cuentaDAO;
         this.transaccionDAO = transaccionDAO;
+        this.usuarioDAO = new UsuarioDAO();
         logger.info("Servicio bancario inicializado con DAOs inyectados.");
+    }
+
+    public BancoServicio(ClienteDAO clienteDAO, CuentaDAO cuentaDAO, TransaccionDAO transaccionDAO, UsuarioDAO usuarioDAO) {
+        this.clienteDAO = clienteDAO;
+        this.cuentaDAO = cuentaDAO;
+        this.transaccionDAO = transaccionDAO;
+        this.usuarioDAO = usuarioDAO != null ? usuarioDAO : new UsuarioDAO();
+        logger.info("Servicio bancario inicializado con DAOs completos inyectados.");
     }
 
     // =========================================================================
@@ -415,5 +430,72 @@ public class BancoServicio {
         stats.put("totalTransacciones", totalTransacciones);
 
         return stats;
+    }
+
+    // =========================================================================
+    // SECCIÓN 5: GESTIÓN DE SEGURIDAD, USUARIOS Y AUTENTICACIÓN (FASE 3)
+    // =========================================================================
+
+    public Usuario autenticarUsuario(String username, String password) throws BancoException {
+        return usuarioDAO.autenticar(username, password);
+    }
+
+    public Usuario buscarUsuarioPorId(int idUsuario) throws BancoException {
+        return usuarioDAO.buscarPorId(idUsuario);
+    }
+
+    public Usuario buscarUsuarioPorUsername(String username) throws BancoException {
+        return usuarioDAO.buscarPorUsername(username);
+    }
+
+    public Usuario buscarUsuarioPorCliente(int idCliente) throws BancoException {
+        return usuarioDAO.buscarPorCliente(idCliente);
+    }
+
+    public List<Usuario> listarUsuarios() throws BancoException {
+        return usuarioDAO.listarTodos();
+    }
+
+    public int registrarUsuario(Usuario usuario) throws BancoException {
+        if (usuario == null) {
+            throw new DatoInvalidoException("El usuario no puede ser nulo.");
+        }
+        if (usuario.getUsername() == null || usuario.getUsername().trim().length() < 3) {
+            throw new DatoInvalidoException("El nombre de usuario debe tener al menos 3 caracteres.");
+        }
+        if (usuario.getPasswordHash() == null || usuario.getPasswordHash().trim().isEmpty()) {
+            throw new DatoInvalidoException("La contraseña no puede estar vacía.");
+        }
+        if (usuarioDAO.buscarPorUsername(usuario.getUsername().trim()) != null) {
+            throw new DatoInvalidoException("El nombre de usuario ya está registrado.");
+        }
+        return usuarioDAO.crear(usuario);
+    }
+
+    public boolean actualizarUsuario(Usuario usuario) throws BancoException {
+        if (usuario == null || usuario.getIdUsuario() <= 0) {
+            throw new DatoInvalidoException("Usuario inválido para actualización.");
+        }
+        return usuarioDAO.actualizar(usuario);
+    }
+
+    public boolean cambiarPasswordUsuario(int idUsuario, String nuevaPass) throws BancoException {
+        return usuarioDAO.cambiarPassword(idUsuario, nuevaPass);
+    }
+
+    public void validarAccesoRol(Usuario usuario, Usuario.Rol... rolesPermitidos) throws AccesoDenegadoException {
+        if (usuario == null) {
+            throw new AccesoDenegadoException("Sesión no iniciada. Debe identificarse en el sistema.");
+        }
+        if (rolesPermitidos == null || rolesPermitidos.length == 0) {
+            return;
+        }
+        for (Usuario.Rol rol : rolesPermitidos) {
+            if (usuario.getRol() == rol) {
+                return;
+            }
+        }
+        logger.warn("Acceso denegado a usuario '{}' (Rol: {}) para recurso protegido.", usuario.getUsername(), usuario.getRol());
+        throw new AccesoDenegadoException("Acceso denegado: su rol '" + usuario.getRol() + "' no tiene privilegios para realizar esta acción.");
     }
 }
